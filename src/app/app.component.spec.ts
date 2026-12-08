@@ -19,4 +19,15 @@ describe('AppComponent', () => {
       expect(a.rel).toContain('noopener');
     });
   });
+
+  it('shows the distributor dashboard without exposing a client or private repository', async () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+    const project = fixture.nativeElement.querySelector('article[aria-labelledby="distributor-title"]') as HTMLElement;
+
+    expect(project.textContent).toContain('one medical distribution client and one medical equipment client');
+    expect(project.textContent).toContain('ongoing upgrades');
+    expect(project.textContent).toContain('Illustrative product flow');
+    expect(project.querySelector('a[href*="github.com"]')).toBeNull();
+  });
 });

@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 
-const REVEAL_END = 0.75; // portion of the sticky scroll range used by the wipe
+const REVEAL_VIEWPORTS = 0.25;
 
 @Component({
   selector: 'app-hero',
@@ -10,6 +10,7 @@ const REVEAL_END = 0.75; // portion of the sticky scroll range used by the wipe
 })
 export class HeroComponent implements AfterViewInit, OnDestroy {
   readonly heroSection = viewChild.required<ElementRef<HTMLElement>>('heroSection');
+  readonly heroInner = viewChild.required<ElementRef<HTMLElement>>('heroInner');
   readonly progressBar = viewChild.required<ElementRef<HTMLElement>>('progressBar');
   readonly tilt = viewChild.required<ElementRef<HTMLElement>>('tilt');
 
@@ -17,7 +18,7 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
   readonly hintHidden = signal(false);
 
   private frame = 0;
-  private scrollQueued = false;
+  private scrollFrame = 0;
   private cleanups: Array<() => void> = [];
   private reducedMotion = false;
 
@@ -33,10 +34,9 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => this.contentVisible.set(true), 300);
 
     const onScroll = () => {
-      if (this.scrollQueued) return;
-      this.scrollQueued = true;
-      requestAnimationFrame(() => {
-        this.scrollQueued = false;
+      if (this.scrollFrame) return;
+      this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrame = 0;
         this.updateScroll();
       });
     };
@@ -50,25 +50,26 @@ export class HeroComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.frame);
+    cancelAnimationFrame(this.scrollFrame);
     this.cleanups.forEach((fn) => fn());
     this.cursor?.remove();
     this.follower?.remove();
   }
 
-  /** Writes CSS variables only; layout and styles do the rest on the compositor. */
   private updateScroll(): void {
     const hero = this.heroSection().nativeElement;
-    const range = Math.max(hero.offsetHeight - window.innerHeight, 1);
-    const t = Math.min(Math.max(window.scrollY / range, 0), 1);
-    const reveal = Math.min(t / REVEAL_END, 1);
+    const scrollY = Math.max(window.scrollY, 0);
+    const range = Math.max(hero.offsetHeight - this.heroInner().nativeElement.offsetHeight, window.innerHeight * REVEAL_VIEWPORTS, 1);
+    const page = document.documentElement.scrollHeight - window.innerHeight;
+    const t = Math.min(scrollY / range, 1);
+    const reveal = Math.min(scrollY / Math.max(window.innerHeight * REVEAL_VIEWPORTS, 1), 1);
+
     hero.style.setProperty('--t', t.toFixed(4));
-    hero.style.setProperty('--p', reveal.toFixed(4));
+    this.tilt().nativeElement.style.setProperty('--p', reveal.toFixed(4));
 
-    const doc = document.documentElement;
-    const page = doc.scrollHeight - window.innerHeight;
-    this.progressBar().nativeElement.style.transform = `scaleX(${page > 0 ? Math.min(window.scrollY / page, 1).toFixed(4) : 0})`;
+    this.progressBar().nativeElement.style.transform = `scaleX(${page > 0 ? Math.min(scrollY / page, 1).toFixed(4) : 0})`;
 
-    const hidden = window.scrollY > 40;
+    const hidden = scrollY > 40;
     if (hidden !== this.hintHidden()) this.hintHidden.set(hidden);
   }
 

@@ -1,8 +1,12 @@
 .hero {
-  min-height: 200vh;
   position: relative;
   display: flex;
   flex-direction: column;
+
+  &::after {
+    content: '';
+    flex: 0 0 30vh;
+  }
 
   &__inner {
     position: sticky;
@@ -133,7 +137,7 @@
 //
 //  Both layers use the EXACT same <img> so edges always match perfectly.
 //  Layer 1 (silhouette): always visible underneath, image crushed to dark
-//  Layer 2 (colour):     revealed on top via clip-path wipe + filter on scroll
+//  Layer 2 (colour):     revealed by counter-moving the mask and image
 //
 .layer {
   position: absolute;
@@ -160,12 +164,23 @@
     }
   }
 
-  // COLOUR — clip-path + filter applied via Angular [style] bindings
-  // Wipes down from the top as --p goes 0 to 1
   &--colour {
     z-index: 2;
-    clip-path: inset(0 0 calc((1 - var(--p, 0)) * 100%) 0);
-    will-change: clip-path;
+  }
+
+  &__wipe {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform: translateY(calc((var(--p, 0) - 1) * 100%));
+    transition: transform 160ms ease-out;
+    will-change: transform;
+
+    img {
+      transform: translateY(calc((1 - var(--p, 0)) * 100%));
+      transition: transform 160ms ease-out;
+      will-change: transform;
+    }
   }
 }
 
@@ -175,12 +190,20 @@
   z-index: 3;
   left: -6%;
   right: -6%;
-  top: calc(var(--p, 0) * 100%);
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
-  box-shadow: 0 0 18px 4px rgba(201, 169, 110, 0.55);
+  top: 0;
+  height: 100%;
+  transform: translateY(calc(var(--p, 0) * 100%));
   opacity: calc(clamp(0, var(--p, 0) * 30, 1) * clamp(0, (1 - var(--p, 0)) * 30, 1));
+  transition: transform 160ms ease-out, opacity 160ms ease-out;
   pointer-events: none;
+
+  &::before {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+    box-shadow: 0 0 12px 2px rgba(201, 169, 110, 0.45);
+  }
 }
 
 // Decorative elements
@@ -323,9 +346,12 @@
 // ─── Mobile Responsive ────────────────────────────────────────────────────────
 @media (max-width: 768px) {
   .hero {
-    min-height: 150vh;
+    &::after {
+      display: none;
+    }
 
     &__inner {
+      position: relative;
       grid-template-columns: 1fr;
       grid-template-rows: auto auto;
       height: auto;
@@ -393,5 +419,36 @@
     &__title {
       font-size: clamp(2.4rem, 10vw, 3rem);
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    &::after {
+      display: none;
+    }
+
+    &__inner {
+      position: relative;
+    }
+
+    &__content,
+    &__image-reveal {
+      translate: none;
+    }
+
+    &__image-reveal {
+      transform: none;
+    }
+  }
+
+  .layer__wipe,
+  .layer__wipe img {
+    transform: none;
+    transition: none;
+  }
+
+  .scan {
+    display: none;
   }
 }

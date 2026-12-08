@@ -1,7 +1,7 @@
 <section class="hero" #heroSection>
   <div class="scroll-progress" #progressBar></div>
 
-  <div class="hero__inner">
+  <div class="hero__inner" #heroInner>
     <!-- Left: Text content -->
     <div class="hero__content" [class.visible]="contentVisible()">
       <p class="section-label">Portfolio</p>
@@ -47,7 +47,9 @@
         </div>
 
         <div class="layer layer--colour">
-          <img src="assets/images/portrait.jpg" alt="Karan Bhatia" width="900" height="1350" decoding="async" fetchpriority="high" />
+          <div class="layer__wipe">
+            <img src="assets/images/portrait.jpg" alt="Karan Bhatia" width="900" height="1350" decoding="async" fetchpriority="high" />
+          </div>
         </div>
 
         <div class="scan" aria-hidden="true"></div>
@@ -59,11 +61,11 @@
         <div class="decor-dots"></div>
       </div>
     </div>
-  </div>
 
-  <!-- Scroll hint -->
-  <div class="scroll-hint" [class.hidden]="hintHidden()">
-    <div class="scroll-hint__line"></div>
-    <span>Scroll</span>
+    <!-- Scroll hint -->
+    <div class="scroll-hint" [class.hidden]="hintHidden()">
+      <div class="scroll-hint__line"></div>
+      <span>Scroll</span>
+    </div>
   </div>
 </section>
